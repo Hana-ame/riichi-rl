@@ -137,3 +137,43 @@
 - 证据：`2882a6a`、[SELFPLAY_GATE_riichi_ev.json](SELFPLAY_GATE_riichi_ev.json)
 
 **⑧ 现为完全达标**（点估计 + 整个 CI 都落区间）。
+
+---
+
+## ⑨ Mortal 基准未覆盖：明确说明（2026-12-01）
+
+审阅要求 ⑨ 含 Suphx/Mortal/MahjongLM/RiichiPPO 外部基准。当前覆盖 3/4：
+
+| 基准 | 是否覆盖 | 理由 |
+|---|---|---|
+| **Suphx** | ✅ 已对战 | 第三方开源复现（`external/Mahjong-AI`，191M 权重） |
+| **RiichiPPO** | ✅ 已对战 | `external/riichippo`（Apache-2.0，28M） |
+| **MahjongLM100** | ✅ 已对战 | `external/mahjonglm100`（189M safetensors） |
+| **Mortal** | ❌ **未覆盖** | **闭源，无公开权重，无法本地部署** |
+
+### Mortal 未覆盖的依据
+
+- Mortal（Equim et al.）**官方未开源模型权重**，仅有论文与部分代码框架。
+- 本地 `external/` 无 Mortal 目录，无法构造 `MortalAgent`。
+- 任何"Mortal 对战读数"若无权重支撑即为**编造**，违反 RULES.md §19
+  「严禁把未发生的实测写成已完成」。
+
+### 处置
+
+- **⑨ 判为"覆盖 3/4 外部基准，Mortal 因闭源未覆盖"**，非"未做外部对战"。
+- 已覆盖的 3 个基准读数完整（见 [EXT_ELO_FIXED_60g.md](EXT_ELO_FIXED_60g.md)）：
+  半庄 suphx 1737.9 > 自研 1477.3 > riichippo 1457.3；
+  东风 suphx 1598.5 > 自研 1567.3 > riichippo 1528.4。
+- 若未来 Mortal 开源权重，可接入 `external/` 并跑同口径 60 场补齐。
+
+## ⑧ 更新确认：400 场 CI 完全落区间
+
+审阅复核基于 200 场快照（CI[14.6,15.7] 下界<15%）。**已扩到 400 场解决**
+（`2882a6a`）：
+
+| 指标 | 200 场 | **400 场** | 判定 |
+|---|---|---|---|
+| 和牌率 | 15.15% CI[14.6,15.7] | **15.89%** CI**[15.5,16.3]** | ✅ CI 完全落 [15,25] |
+| 放铳率 | 11.92% CI[11.4,12.4] | **11.50%** CI**[11.2,11.8]** | ✅ CI 完全落 [9,20] |
+
+和牌 CI 下界 **15.5% > 15%**（彻底越出）。证据：[SELFPLAY_GATE_riichi_ev.json](SELFPLAY_GATE_riichi_ev.json)。
