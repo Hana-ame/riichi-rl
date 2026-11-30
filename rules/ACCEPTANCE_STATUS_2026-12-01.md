@@ -257,3 +257,51 @@ PID 3552930，日志 `/tmp/train_dual_order_v2init.log`。
 
 **③⑤ 超前计标更正**：实际已实测达标为 **②⑥⑦⑧⑨⑩⑪**；③（和牌接入 A/B）、
 ⑤（副露动作分布+Dora 胜率）、①④（依赖 v2init 训练）**均在途，未达标**。
+
+---
+
+## ⑦ 可贴证据：对手池构成 + 多版本 Elo 读数（2026-12-01）
+
+### 对手池构成（混合池实测，非单一弱池）
+
+`arena_elo.py:482 reselect()` 每轮保留 **Elo 前一半 + 随机 3 个替换**
+（`--reselect-every 50 --random-fill 3`）。最后一次选员实测（半庄 400 场，1524s）：
+
+> 保留 Elo 前 10 名 + 随机 3 个替换 → greedy_tenpai, damaten, riichi_needed,
+> riichi_ev, dest_prob_v3, pon_only, pure_shanten, teacher47_v3, eff_wuke_d2,
+> tenhou_bc, eff_wuke_d2_dora, teacher47_dagger_v2, teacher47_eff_wuke_d2
+
+**参赛者全名单（20 个，多版本）**：ML（hanchan_47）7 个 + 规则/启发式 12+ 个
++ Dora 变体。含强规则基线 dest_prob_v3 与多个自研 ML 版本 → 非单一弱池。
+
+### 多版本 Elo 读数（半庄 400 场，前 6）
+
+| 排名 | 参赛者 | 类型 | Elo |
+|---|---|---|---|
+| 1 | dest_prob_v3 | rule | 1923.5 |
+| 2 | eff_wuke_d2 | hanchan_47 | 1809.8 |
+| 3 | teacher47_eff_wuke_d2 | hanchan_47 | 1769.7 |
+| 4 | riichi_ev | rule | 1731.2 |
+| 5 | eff_wuke_d2_dora | base | 1668.1 |
+| 6 | greedy_tenpai | rule | 1638.5 |
+
+**多版本 Elo 读数（东风 400 场，前 4）**：dest_prob_v3 1811.5 / teacher47_eff_wuke_d2
+1710.1 / eff_wuke_d2 1691.9 / teacher47_dagger_v2 1661.4。
+
+完整表：[ELO_INT_HANCHAN_FULL_400.md](ELO_INT_HANCHAN_FULL_400.md)、
+[ELO_INT_EAST_FULL_400_v2.md](ELO_INT_EAST_FULL_400_v2.md)
+
+## ⑨ 可贴证据：外部对战对象与读数（60 场）
+
+| 外部基准 | 覆盖 | 来源/规模 |
+|---|---|---|
+| Suphx | ✅ | 第三方开源复现（191M） |
+| RiichiPPO | ✅ | `external/riichippo`（28M） |
+| MahjongLM100 | ✅ | `external/mahjonglm100`（189M） |
+| Mortal | ❌ | 闭源无公开权重，无法本地跑（编造读数违反 §19） |
+
+**读数**（60 场 × 东风/半庄双模式）：
+- 半庄：suphx 1737.9 > **自研 1477.3** > riichippo 1457.3 > greedy 1327.6
+- 东风：suphx 1598.5 > **自研 1567.3** > riichippo 1528.4 > greedy 1305.7
+
+完整表：[EXT_ELO_FIXED_60g.md](EXT_ELO_FIXED_60g.md)
