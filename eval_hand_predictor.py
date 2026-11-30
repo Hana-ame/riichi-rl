@@ -51,8 +51,19 @@ class HandPredictor(nn.Module):
 
 
 def load_dataset(data_dir, val_frac=0.15, seed=7):
+    """返回 (train, val)。
+
+    【按文件切分，防同局泄漏】旧实现在决策点级打乱后切 val_frac —— 同一局
+    的多个决策点会同时落进 train 与 val，模型见过该局其他时刻，AUC 虚高。
+    现改为按 npz 文件（= 每局）整体切分。
+    """
     files = sorted(glob.glob(os.path.join(data_dir, "*.npz")))
-    Xs, Yw = [], []
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(files))
+    n_val = max(1, int(len(files) * val_frac))
+    val_files = {files[i] for i in order[:n_val]}
+
+    Xs, Yw, Fs = [], [], []          # Fs 记录每条决策点属于哪个文件
     skipped = 0
     for f in files:
         d = np.load(f, allow_pickle=True)
@@ -67,15 +78,14 @@ def load_dataset(data_dir, val_frac=0.15, seed=7):
             p = int(seats[k])
             feat = build_feature(hands[k, p], melds[k, p], riichi[k, p],
                                  int(shanten[k]), int(left[k]), int(dora[k]))
-            Xs.append(feat)
-            Yw.append(1.0 if winner == p else 0.0)
+            Xs.append(feat); Yw.append(1.0 if winner == p else 0.0)
+            Fs.append(f)
     if not Xs:
         return None, None, len(files), skipped
-    X = np.stack(Xs); Y = np.array(Yw, np.float32)
-    rng = np.random.default_rng(seed)
-    idx = rng.permutation(len(X))
-    n_val = max(1, int(len(X) * val_frac))
-    return (X[idx[n_val:]], Y[idx[n_val:]]), (X[idx[:n_val]], Y[idx[:n_val]]), len(files), skipped
+    X = np.stack(Xs); Y = np.array(Yw, np.float32); F = np.array(Fs)
+    is_val = np.isin(F, list(val_files))
+    return ((X[~is_val], Y[~is_val]), (X[is_val], Y[is_val]),
+            len(files), skipped)
 
 
 def auc_manual(y, p):
@@ -114,15 +124,29 @@ def main():
     p = p.numpy().squeeze(-1)
     base = float(Yv.mean())
 
-    # AUC
+    # AUC（Mann-Whitney U，直接用排序后的 p 与 y，避免下标交叉）
+    # 旧实现 bug：ys = Yv[order] 已按 p 排序，却又 ranks[order]=... 放回未排序
+    # 下标、再 ranks[ys>0.5] 交叉取值 —— 数学上必然退化到 ~0.50。
     order = np.argsort(p)
+    p_sorted = p[order]
     ys = Yv[order]
     npos = int(ys.sum()); nneg = len(ys) - npos
     if npos == 0 or nneg == 0:
         auc = float("nan")
     else:
-        ranks = np.empty(len(ys)); ranks[order] = np.arange(1, len(ys) + 1)
-        auc = (ranks[ys > 0.5].sum() - npos * (npos + 1) / 2) / (npos * nneg)
+        # 排序后 ranks 直接按位置给 1..N（p_sorted 已升序）
+        ranks = np.arange(1, len(ys) + 1, dtype=np.float64)
+        # 并列值取平均秩（Mann-Whitney 对 ties 的处理）
+        i = 0
+        while i < len(p_sorted):
+            j = i
+            while j + 1 < len(p_sorted) and p_sorted[j + 1] == p_sorted[i]:
+                j += 1
+            if j > i:
+                ranks[i:j + 1] = (i + 1 + j + 1) / 2.0
+            i = j + 1
+        r_pos = ranks[ys > 0.5].sum()
+        auc = (r_pos - npos * (npos + 1) / 2) / (npos * nneg)
     # Brier
     brier = float(np.mean((p - Yv) ** 2))
     # 校准：按预测分 5 桶，看桶内实际和牌率
