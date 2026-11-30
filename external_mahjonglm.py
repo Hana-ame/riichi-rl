@@ -63,8 +63,17 @@ class MahjongLMAgent:
                           "kan": 0, "minkan": 0, "kakan": 0, "pass_call": 0}
 
     # ---------------- prompt 维护 ----------------
-    def set_game(self, env, hstate=None):
+    def set_game(self, env, hstate=None, seat=None):
+        """开局重置。seat: 本 agent 在 4 人桌中的座位号（0-3）。
+
+        旧实现无 seat 参数，self.seat 停留在默认 0；非庄家时 observe() 先于
+        act() 触发 _start_deal(env, self.seat)，会用**错误的座位**（庄家的）读
+        起手牌，等于把别人的 14 张塞进自己的 prompt。
+        调用方（external_elo_ext/arena_elo）知道座位号，传入即可。
+        """
         self.hstate = hstate
+        if seat is not None:
+            self.seat = int(seat)
         self.tokens = []
         self.cache = None
         self.fed = 0
@@ -90,7 +99,9 @@ class MahjongLMAgent:
                "honba"]
         tok += (["TENBO_ZERO"] if not env.honba else tenbo_split(int(env.honba) * 100))
         tok += ["riichi_sticks"]
-        tok += (["TENBO_ZERO"] if not env.kyokuten else tenbo_split(int(env.kyokuten) * 1000))
+        # env.kyokuten 已按**点数**存（env.py:884 累加 RS.START_KYOTEN=1000），
+        # 直接拆 token；旧实现再 *1000 把 1 根立直棒放大成 100 万点。
+        tok += (["TENBO_ZERO"] if not env.kyokuten else tenbo_split(int(env.kyokuten)))
         ind = env.dora_indicators[0] if env.dora_indicators else 0
         tok += ["dora", tile_tok(ind)]
         for i in range(4):
@@ -195,7 +206,10 @@ class MahjongLMAgent:
                 self.tokens += [f"opt_self_{p}_{kind}", f"take_self_{p}_{kind}"]
                 self.needs_draw[p] = True
             elif a.type == E.ACT_RIICHI:
-                pass  # act() 已记录
+                # 对手立直必须记录（旧实现写 pass -> 模型永远看不到对手立直，
+                # 狂放铳）。自己立直时 act() 已记录且 self.skip={p}，
+                # observe() 顶部 `if p in self.skip: continue` 会跳过，不会重复。
+                self.tokens += [f"opt_react_{p}_riichi", f"take_react_{p}_riichi"]
             elif a.type in (E.ACT_TSUMO, E.ACT_RON):
                 self.tokens += [f"opt_self_{p}_tsumo" if a.type == E.ACT_TSUMO
                                 else f"opt_self_{p}_ron",

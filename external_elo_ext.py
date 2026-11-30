@@ -111,9 +111,15 @@ def run_half_game(names, agent_pool, seed, east_only=False):
 
     while True:
         env = h.new_env(seed=seed + total_hands)
-        for a in seats_agents:
+        # 传座位号：外部适配器需要知道自己在 4 人桌里的位置，
+        # 否则 mahjonglm 等在 observe() 先于 act() 触发 _start_deal 时会用错误的
+        # 座位读起手牌。座位号在整场 session 内固定（seats_agents[p]）。
+        for p, a in enumerate(seats_agents):
             if hasattr(a, "set_game"):
-                a.set_game(env, h)
+                try:
+                    a.set_game(env, h, seat=p)
+                except TypeError:
+                    a.set_game(env, h)   # 适配器不支持 seat= 时退回
 
         r = env.start_turn()
         steps = 0

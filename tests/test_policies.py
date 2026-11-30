@@ -124,6 +124,11 @@ class TestRiichiStrategies(unittest.TestCase):
     YAKU_ARU = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 12, 13, 26]
     # 无役：111m 456m 789m 99p + 12s 听 3s 边张；刻子排除平和、无断幺/役牌
     YAKU_NASHI = [0, 0, 0, 3, 4, 5, 6, 7, 8, 9, 9, 18, 19, 26]
+    # 小役（默听 < 满贯）：断幺九 + 听 1p/4p 两面，默听 7700 -> EV 应立直加番。
+    # 2026-12-01：YAKU_ARU 打 26 后默听是「平和+一气通贯」= 12000 满贯，
+    # riichi_ev 正确选默听——因为 P0 修复补上了一气通贯（旧 YAKU_HAN 缺该役，
+    # get(y,0)=0 番，只算出 5800 才误判为小牌）。故换一张真正的 <8000 小役牌。
+    YAKU_ARU_SMALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 2]
 
     def test_always_riichi_declares(self):
         a = self._choice("greedy_tenpai", self.YAKU_ARU)
@@ -144,9 +149,9 @@ class TestRiichiStrategies(unittest.TestCase):
                          "无役时必须立直才有役")
 
     def test_ev_declares_riichi_on_small_yaku_hand(self):
-        # 平和小牌（默听 < 满贯）应立直加番；高分默听分支需要可靠的高打点牌型，
+        # 小牌（默听 < 满贯）应立直加番；高分默听分支需要可靠的高打点牌型，
         # 由 arena_elo 的对局数据统计验证（见 rules/RIICHI_STRATEGY_2026-11-05.md）。
-        a_lo = self._choice("riichi_ev", self.YAKU_ARU)
+        a_lo = self._choice("riichi_ev", self.YAKU_ARU_SMALL)
         self.assertEqual(a_lo.type, E.ACT_RIICHI,
                          "小牌有役时立直加番更划算")
 

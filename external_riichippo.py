@@ -11,7 +11,7 @@ import numpy as np, torch, torch.nn as nn
 from mahjong import env as E, refengine as REF
 from mahjong.env import (ACT_DISCARD, ACT_TSUMO, ACT_RIICHI, ACT_ANKAN, ACT_MINKAN,
                          ACT_CHI, ACT_PON, ACT_ADD_KAN, ACT_RON, ACT_PASS, PASS_ACTION)
-from mahjong.tiles import NUM_TILES
+from mahjong.tiles import NUM_TILES, dora_from_indicator
 
 CKPT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                     "external", "riichippo", "v1.pth")
@@ -86,9 +86,9 @@ def build_features(env, p_idx):
     # 5-8 self melds (binary per meld slot)
     for i, m in enumerate(p.melds[:4]):
         for t in meld_tiles(m): f[5 + i, t] = 1.0
-    # 9 dora indicators
+    # 9 dora indicators（用权威映射；旧公式 (ind+1)%34 把 9m→1p、北→白）
     for ind in getattr(env, "dora_indicators", []) or []:
-        f[9, (ind + 1) % NUM_TILES] = 1.0
+        f[9, dora_from_indicator(ind)] = 1.0
     # 10-13 self recent 4 discards (0=最新)
     rev = list(reversed(p.river))[:4]
     for k, t in enumerate(rev): f[10 + k, t] = 1.0
@@ -116,9 +116,15 @@ def build_features(env, p_idx):
         pts = env.players[order[oi]].points
         f[39 + oi, :] = pts / 100000.0
         f[43 + oi, :] = pts / 30000.0
-    # 47 waits / 48 tenpai
+    # 47 waits / 48 tenpai（听牌判定必须用 **13 张**）
+    # 旧实现只在 sum(c)==13 时填；弃牌决策是摸牌后 **14 张**，通道恒为 0。
+    # 14 张时去掉刚摸的那张（last_drawn）回到 13 张再判听牌/待牌。
     c = p.full_counts(); mc = len(p.melds)
     waits = []
+    if sum(c) == 14:
+        ld = getattr(p, "last_drawn", -1)
+        if ld is not None and 0 <= ld < NUM_TILES and c[ld] > 0:
+            c = list(c); c[ld] -= 1
     if sum(c) == 13:
         for t in range(NUM_TILES):
             if c[t] >= 4: continue
@@ -136,7 +142,7 @@ def build_features(env, p_idx):
     rw = (env.round_wind - 27) if env.round_wind is not None else 0
     f[54, :] = (rw * 4 + getattr(env, "kyoku", 0)) / 7.0
     # 55-58 dora count per player /12（可见：副露+牌河；自家加手牌）
-    dora_set = {((ind + 1) % NUM_TILES) for ind in (getattr(env, "dora_indicators", []) or [])}
+    dora_set = {dora_from_indicator(ind) for ind in (getattr(env, "dora_indicators", []) or [])}
     for oi in range(4):
         q = env.players[order[oi]]
         cnt = sum(1 for m in q.melds for t in meld_tiles(m) if t in dora_set)
@@ -147,10 +153,12 @@ def build_features(env, p_idx):
     # 59-62 meld counts /4
     for oi in range(4):
         f[59 + oi, :] = len(env.players[order[oi]].melds) / 4.0
-    # 63 seen tiles /4（自家手牌+全部副露+牌河+指示牌）
+    # 63 seen tiles /4（自家手牌 + 全部副露 + 牌河 + 指示牌）
+    # 旧实现把四家**暗手牌**也加进去，等于作弊看穿对手手牌，与原训练分布不符。
+    # 对手只有 river / melds 是可见的，hand 只数自家。
     seen = np.zeros(NUM_TILES, dtype=np.float32)
+    for t in p.hand: seen[t] += 1
     for q in env.players:
-        for t in q.hand: seen[t] += 1
         for t in q.river: seen[t] += 1
         for m in q.melds:
             for t in meld_tiles(m): seen[t] += 1

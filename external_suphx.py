@@ -47,10 +47,17 @@ def _hand_feature(counts):
 
 
 def _dora_of(indicator_type):
+    """宝牌指示牌 -> 宝牌（RULES.md §7.5）。
+
+    旧实现三元牌 31/32/33 落到风牌分支 `27+(t-27+1)%4`，把白→南/发→西/中→北。
+    正确：数牌同花色 1..9 循环，风 东南西北循环，三元 白发中循环。
+    """
     if indicator_type < 27:
         base = (indicator_type // 9) * 9
         return base + (indicator_type - base + 1) % 9
-    return 27 + (indicator_type - 27 + 1) % 4
+    if 27 <= indicator_type <= 30:
+        return 27 + (indicator_type - 27 + 1) % 4
+    return 31 + (indicator_type - 31 + 1) % 3
 
 
 def _furo_feature(melds):
@@ -79,11 +86,21 @@ def build_feature(env, p_idx, hstate):
     for i, d in enumerate(dora_types):
         dora_feat[i, d] = 1.0
 
-    # 可见牌 = 四家牌河 + 自家手牌
+    # 可见牌 = 四家牌河 + 自家手牌 + **四家副露**
+    # 旧实现漏掉四家副露（明牌），等于少算了对手已亮出的牌。
     visible = np.zeros(NUM_TILES, dtype=np.int32)
     for q in range(4):
         for t in env.players[q].river:
             visible[t] += 1
+        for m in env.players[q].melds:
+            kind = m[0]
+            if kind == "chi":
+                for t in (m[1], m[1] + 1, m[1] + 2):
+                    visible[t] += 1
+            else:
+                n = 4 if kind in ("ankan", "minkan", "addkan") else 3
+                for _ in range(n):
+                    visible[m[1]] += 1
     for t, c in enumerate(counts):
         visible[t] += c
     vis_feat = np.zeros((4, NUM_TILES), dtype=np.float32)
