@@ -114,7 +114,11 @@ def main():
         gp = sum(results[(i, r)] for r in range(4))
         pcts = [results[(i, r)] / gp * 100 for r in range(4)]
         avg_pt = pt_sum[i] / gp
-        lines.append(f"| {rank} | {nm} | {typ} | **{ratings[i]:.1f}** | {gp} | {pcts[0]:.1f}% | {pcts[1]:.1f}% | {pcts[2]:.1f}% | {pcts[3]:.1f}% | {agari[i]/gp*100:.1f}% | {deal_in[i]/gp*100:.1f}% | {avg_pt:+.2f} |")
+        # 和牌/放铳率用座位·手口径（分母 4*gp），对齐 engine_stats 的业界惯例。
+        # 旧 agari/gp 把"每局自己和牌比率"当和牌率，会高估约 4 倍
+        # （和牌率业界口径 = 自己座位和牌次数 / (4*局数)，每局四家都可能和）。
+        seat_hands = 4 * gp
+        lines.append(f"| {rank} | {nm} | {typ} | **{ratings[i]:.1f}** | {gp} | {pcts[0]:.1f}% | {pcts[1]:.1f}% | {pcts[2]:.1f}% | {pcts[3]:.1f}% | {agari[i]/seat_hands*100:.1f}% | {deal_in[i]/seat_hands*100:.1f}% | {avg_pt:+.2f} |")
     lines += ["", "> 判读：每人局数均衡；Elo 差 <50 分不宜当结论（K=24 收敛慢）。"]
     out = "\n".join(lines)
     with open(args.out, "w") as f:

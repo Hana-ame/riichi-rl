@@ -1,0 +1,128 @@
+{
+  "half": {
+    "mode": "half",
+    "sessions": 60,
+    "avg_hands_per_session": 12.62,
+    "elo": {
+      "teacher47_eff_wuke_d2": 1477.3,
+      "suphx": 1737.9,
+      "riichippo": 1457.3,
+      "greedy_tenpai": 1327.6
+    },
+    "avg_pts_per_session": {
+      "teacher47_eff_wuke_d2": 4318.3,
+      "suphx": 15336.7,
+      "riichippo": -1945.0,
+      "greedy_tenpai": -17976.7
+    },
+    "per_spec": {
+      "teacher47_eff_wuke_d2": {
+        "elo": 1477.3,
+        "sessions_played": 60,
+        "hands_played": 757,
+        "avg_pts_per_session": 4318.3,
+        "win_rate_per_hand": 0.1902,
+        "dealin_rate_per_hand": 0.1176,
+        "wins": 144,
+        "dealins": 89,
+        "top1": 15
+      },
+      "suphx": {
+        "elo": 1737.9,
+        "sessions_played": 60,
+        "hands_played": 757,
+        "avg_pts_per_session": 15336.7,
+        "win_rate_per_hand": 0.2193,
+        "dealin_rate_per_hand": 0.0555,
+        "wins": 166,
+        "dealins": 42,
+        "top1": 31
+      },
+      "riichippo": {
+        "elo": 1457.3,
+        "sessions_played": 60,
+        "hands_played": 757,
+        "avg_pts_per_session": -1945.0,
+        "win_rate_per_hand": 0.1096,
+        "dealin_rate_per_hand": 0.1083,
+        "wins": 83,
+        "dealins": 82,
+        "top1": 9
+      },
+      "greedy_tenpai": {
+        "elo": 1327.6,
+        "sessions_played": 60,
+        "hands_played": 757,
+        "avg_pts_per_session": -17976.7,
+        "win_rate_per_hand": 0.0938,
+        "dealin_rate_per_hand": 0.1519,
+        "wins": 71,
+        "dealins": 115,
+        "top1": 5
+      }
+    }
+  },
+  "east": {
+    "mode": "east",
+    "sessions": 60,
+    "avg_hands_per_session": 6.28,
+    "elo": {
+      "teacher47_eff_wuke_d2": 1567.3,
+      "suphx": 1598.5,
+      "riichippo": 1528.4,
+      "greedy_tenpai": 1305.7
+    },
+    "avg_pts_per_session": {
+      "teacher47_eff_wuke_d2": 3643.3,
+      "suphx": 7048.3,
+      "riichippo": -821.7,
+      "greedy_tenpai": -10136.7
+    },
+    "per_spec": {
+      "teacher47_eff_wuke_d2": {
+        "elo": 1567.3,
+        "sessions_played": 60,
+        "hands_played": 377,
+        "avg_pts_per_session": 3643.3,
+        "win_rate_per_hand": 0.2069,
+        "dealin_rate_per_hand": 0.1167,
+        "wins": 78,
+        "dealins": 44,
+        "top1": 19
+      },
+      "suphx": {
+        "elo": 1598.5,
+        "sessions_played": 60,
+        "hands_played": 377,
+        "avg_pts_per_session": 7048.3,
+        "win_rate_per_hand": 0.2175,
+        "dealin_rate_per_hand": 0.0663,
+        "wins": 82,
+        "dealins": 25,
+        "top1": 25
+      },
+      "riichippo": {
+        "elo": 1528.4,
+        "sessions_played": 60,
+        "hands_played": 377,
+        "avg_pts_per_session": -821.7,
+        "win_rate_per_hand": 0.1034,
+        "dealin_rate_per_hand": 0.1008,
+        "wins": 39,
+        "dealins": 38,
+        "top1": 10
+      },
+      "greedy_tenpai": {
+        "elo": 1305.7,
+        "sessions_played": 60,
+        "hands_played": 377,
+        "avg_pts_per_session": -10136.7,
+        "win_rate_per_hand": 0.1008,
+        "dealin_rate_per_hand": 0.1804,
+        "wins": 38,
+        "dealins": 68,
+        "top1": 6
+      }
+    }
+  }
+}
