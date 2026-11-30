@@ -22,20 +22,25 @@ def build():
     P.append(RuleAgent("riichi_ev", "riichi_ev(按点数期望)"))
     P.append(RuleAgent("damaten", "damaten(默听)"))
     # ML
+    # 2026-12-01 修正：旧名单引用 4 个已丢失的权重（kl01_it15 / kl01_it30 /
+    # it20 / it30），被 `if os.path.exists` 静默跳过导致对比池从 13 人残缺到 9 人。
+    # 现改为：只引用确认存活的权重，并打印实际跳过的条目（不再静默）。
     for nm, fn in [("eff_wuke_d2(牌效d2)", "teacher47_eff_wuke_d2.pt"),
-                   ("kl01_it15(高KL)", "ppo_wuke_d2_kl01_it15.pt"),
-                   ("kl01_it30(高KL续训)", "ppo_wuke_d2_kl01_it30_it15.pt"),
-                   ("ppo_wuke_d2_it20(PPO)", "ppo_wuke_d2_it20.pt"),
-                   ("ppo_wuke_d2_it30(PPO)", "ppo_wuke_d2_it30.pt"),
+                   ("ppo_wuke_d2(基座)", "ppo_wuke_d2.pt"),
+                   ("ppo_kl01(高KL)", "ppo_wuke_d2_kl01.pt"),
+                   ("ppo_kl015(KL0.05)", "ppo_wuke_d2_kl015.pt"),
+                   ("ppo_kl002_plain(低KL默认奖励)", "ppo_wuke_d2_kl002_plain.pt"),
                    ("teacher47_v3(加权BC)", "teacher47_v3.pt"),
                    ("teacher47_100h_v2(最优BC)", "teacher47_100h_v2.pt"),
                    ("tenhou_bc(Tenhou人类)", "tenhou_bc.pt")]:
         p = os.path.join(CKPT, fn)
-        if os.path.exists(p):
-            try:
-                P.append(HanchanAgent(nm, p))
-            except Exception as e:
-                print(f"[skip] {nm}: {e}", flush=True)
+        if not os.path.exists(p):
+            print(f"[MISSING] {nm}: {fn} 不存在 —— 对比池不完整", flush=True)
+            continue
+        try:
+            P.append(HanchanAgent(nm, p))
+        except Exception as e:
+            print(f"[skip] {nm}: {e}", flush=True)
     return P
 
 def main():
