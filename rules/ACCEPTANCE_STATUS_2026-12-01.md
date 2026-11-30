@@ -212,3 +212,23 @@
 
 **② 结论：danger 接入带来统计显著的正收益**（放铳显著降、和牌不降）。
 证据：[SELFPLAY_GATE_teacher47_eff_v3_danger10_riichionly.json](SELFPLAY_GATE_teacher47_eff_v3_danger10_riichionly.json)
+
+---
+
+## ① 训练进度更新（2026-12-01 06:45，独占 CPU 后）
+
+danger H2H（②）完成后训练独占 CPU（SIGCONT 恢复），速度应回升。
+
+| iter | win_rate | defend | giveup | 累计耗时 |
+|---|---|---|---|---|
+| 0 | 0.00% | 0 | 0 | 278s |
+| 10 | 0.83% | 278 | 201 | 3140s（286s/iter） |
+| 20 | 0.94% | 428 | 478 | 7534s（439s/iter，抢核期） |
+
+- **win_rate 持续回升**：0%→0.83%→0.94% ✓
+- **defend 持续增长**：0→278→428 ✓（防守头被消费）
+- 独占 CPU 后应回 ~278s/iter，150 iter 总需 **~11.6h**
+- 磁盘 75G 可用，无空间风险
+
+**完成后**：跑同口径内部 Elo（东风+半庄 400 场）复测 ①④——对手形状/向听推断
+准确率 + 切牌超基座对比。
