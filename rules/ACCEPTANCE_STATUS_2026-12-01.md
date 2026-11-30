@@ -305,3 +305,26 @@ PID 3552930，日志 `/tmp/train_dual_order_v2init.log`。
 - 东风：suphx 1598.5 > **自研 1567.3** > riichippo 1528.4 > greedy 1305.7
 
 完整表：[EXT_ELO_FIXED_60g.md](EXT_ELO_FIXED_60g.md)
+
+---
+
+## ⑨ 顺位数据缺口（诚实标注，2026-12-01）
+
+审阅要求 ⑨ 含"胜率/顺位"。**60 场外部对战当前缺显式 1-4 位顺位分布**：
+
+**已有**：场次（60）、总局数（757/377）、Elo、场均净点、和牌率/局、放铳率/局。
+**缺**：1位%/2位%/3位%/4位% 顺位分布（`EXT_ELO_FIXED_60g.md` 表格无此列，
+`EXT_ELO_FIXED_60g.json` 只存 half/east 聚合，无逐场 scores）。
+
+### 对比：内部 Elo 已有顺位
+
+内部 Elo（东风/半庄 400 场）报表**含 1位%/2位%/3位%/4位%** 完整顺位分布
+（`arena_elo.py` render 输出），但外部 `external_elo_ext.py` **未输出顺位列**。
+
+### 补齐路径
+
+- 改 `external_elo_ext.py` 报表加顺位列（从逐场 `scores` 算 1-4 位），重跑 60 场
+- 或从现有 JSON 的 per-session scores 反推（若存了逐场 scores）
+
+**当前判定**：⑨ 的"外部基准对战结果与数据记录"**部分满足**（有场次/胜率/得分/Elo，
+缺顺位分布）。
