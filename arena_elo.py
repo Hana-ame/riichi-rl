@@ -299,49 +299,73 @@ def tenhou_pt(scores):
 
 
 def play_one(agents, seed, env_cls=HanchanState, east_only=False):
+    """打**完整一场**（半庄 E1-S4 = 8 手，或东风战 E1-E4 = 4 手）。
+
+    旧实现只打**第一手**就 return（while r is None 到结算即返回，从不
+    h.advance），导致：a) 「600 局」实际是 600 手；b) east_only 无效 ——
+    东风/半庄的差异在跨局（4 手 vs 8 手），每场只打 1 手时两模式必然相同。
+    现改为跨手循环累加（对齐 external_elo_ext.run_half_game）。
+    """
     h = env_cls(dealer=seed % 4, east_only=east_only)
     env = h.new_env(seed=seed)
     seats = list(range(4))
     for i, a in enumerate(agents):
         a.set_game(env, h)
-    # 每个模型都领一份「额外任务清单」（用户要求：完成也有奖励）
     trackers = [AUX.AuxTaskTracker(i) for i in range(4)]
-    r = env.start_turn()
-    steps = 0
-    while r is None and steps < 600:
-        steps += 1
+    tot_delta = [0.0] * 4
+    tot_aux_bonus = [0.0] * 4
+    any_aux_done = [False] * 4
+    tot_dealin = [False] * 4
+    hand_wins = [0] * 4
+    final_scores = [0.0] * 4
+    sessions = 0
+    while sessions < 50:              # 防御上限：一场最多 50 手（理论 8/4 手）
+        steps = 0
+        r = env.start_turn()
+        while r is None and steps < 600:
+            steps += 1
+            for tr in trackers:
+                tr.observe(env)
+            acts = {}
+            for p in env.pending_players():
+                legal = env.legal_actions(p)
+                if not legal:
+                    acts[p] = E.PASS_ACTION
+                    continue
+                acts[p] = agents[p].act(env, p, legal)
+            r = env.step(acts)
+        if r is None:
+            return None
+        sessions += 1
+        # 逐手累加：points_delta 是本手转账流水，跨手求和得整场净变动
+        hd = E.net_points(r, env.initial_points)
+        for pos in range(4):
+            tot_delta[pos] += hd[pos]
+        if r.result_type != "ryuukyoku" and r.winner is not None and r.winner >= 0:
+            hand_wins[r.winner] += 1
+        for pos in range(4):
+            if r.result_type == "ron" and r.from_player == pos:
+                tot_dealin[pos] = True
         for tr in trackers:
-            tr.observe(env)
-        acts = {}
-        for p in env.pending_players():
-            legal = env.legal_actions(p)
-            if not legal:
-                acts[p] = E.PASS_ACTION
-                continue
-            acts[p] = agents[p].act(env, p, legal)
-        r = env.step(acts)
-    if r is None:
-        return None
-    # 排名的点数必须用 result.scores（绝对点数）：points_delta 只是本局
-    # 转账流水，不含立直时直接扣走的 1000 点供托。
-    delta = E.net_points(r, env.initial_points)
-    # 最终绝对点数（用于天凤 pt：顺位 pt + (点数-25000)/1000）
-    scores = getattr(r, "scores", None)
-    if scores is None:
-        scores = [env.players[i].points + delta[i] for i in range(4)]
+            done, bonus = tr.finish(env, r)
+            any_aux_done[pos] = any_aux_done[pos] or done
+            tot_aux_bonus[pos] += bonus
+        final_scores = list(r.scores) if getattr(r, "scores", None) is not None \
+            else [env.players[i].points for i in range(4)]
+        h.advance(r)
+        if h.finished:
+            break
+        env = h.new_env(seed=seed + sessions * 7919)
+        for i, a in enumerate(agents):
+            a.set_game(env, h)
+    delta = tot_delta
+    scores = [int(s) for s in final_scores]
     tenhou = tenhou_pt(scores)
     winner = -1
-    if r.result_type != "ryuukyoku" and r.winner is not None and r.winner >= 0:
-        winner = r.winner
-    aux_bonus = []
-    aux_done = []
-    for tr in trackers:
-        done, bonus = tr.finish(env, r)
-        aux_done.append(done)
-        aux_bonus.append(bonus)
-    deal_in = [r.result_type == "ron" and r.from_player == pos
-               for pos in range(4)]
-    return delta, winner, aux_bonus, aux_done, deal_in, tenhou, scores
+    if max(hand_wins) > 0:
+        winner = hand_wins.index(max(hand_wins))
+    deal_in = tot_dealin
+    return delta, winner, tot_aux_bonus, any_aux_done, deal_in, tenhou, scores
 
 
 def elo_update(ratings, sel, deltas, K=24.0):
