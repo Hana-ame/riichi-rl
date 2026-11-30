@@ -68,13 +68,18 @@ def main():
         if r is None:
             continue
         delta, winner, aux_bonus, aux_done, deal_in_flag, tenhou, scores = r
+        # 按最终点数排名；同分（含全部 25000 的流局）→ 每对 sa=0.5。
+        # 旧实现用 `a_idx < b_idx` 破平，把随机座位序当胜负注入 Elo，
+        # 直接放大单 seed 方差（±270）。
         order = sorted(range(4), key=lambda p: scores[p], reverse=True)
-        # 逐对零和 Elo 更新（标准 Elo：按最终点数排名，1位全胜/末位全负，不看顺位gap倍数）
         for a_idx in range(4):
             for b_idx in range(a_idx + 1, 4):
                 ia, ib = seats[order[a_idx]], seats[order[b_idx]]
                 ea = 1.0 / (1.0 + 10 ** ((ratings[ib] - ratings[ia]) / 400.0))
-                sa = 1.0 if a_idx < b_idx else 0.0
+                if scores[order[a_idx]] == scores[order[b_idx]]:
+                    sa = 0.5
+                else:
+                    sa = 1.0
                 d = K * (sa - ea)
                 ratings[ia] += d
                 ratings[ib] -= d

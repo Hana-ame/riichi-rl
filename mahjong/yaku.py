@@ -2,13 +2,25 @@
 
 对应 RULES.md §7.4、§8。本模块只回答「哪些役成立」「符多少」「点多少」，
 不含任何策略判断（RULES.md §15）。
+
+2026-11-30 修正（P0，见 rules/P0_FIX_2026-11-30.md）：
+  - is_pinfu: bad 雀头列表 (HAKU, 30) 写错 —— 30 是北风，发/中雀头漏判。
+    改为 (HAKU, HATSU, CHUN)；并新增 ryanmen 两面听检查（雀头 + 边张/嵌张/单骑不成平和）。
+  - is_iippekou / is_ittou: 函数名与实现互换（iippekou 判成 3 副、ittou 判成 2 副），
+    且 ittou 未过滤刻子。按标准定义重写。
+  - is_itttsu: 未过滤顺子，且缺一气通贯（ittsu）。新增 is_ittsu，
+    is_itttsu 改为只数刻/杠。
+  - is_junchan / is_chunchan: 逻辑写反。混全带幺九**不要求**副露，
+    纯全带幺九**要求**门前 + 雀头非幺九（原实现正好反过来）。
 """
 
 from __future__ import annotations
 
+from collections import Counter
+
 from . import ruleset as RS
 from .tiles import (
-    NUM_TILES, HAKU, is_honor, is_terminal, TERMINALS_AND_HONORS,
+    NUM_TILES, HAKU, HATSU, CHUN, is_honor, is_terminal, TERMINALS_AND_HONORS,
 )
 from .hand import CHI, PONG, KAN, PAIR
 
@@ -26,6 +38,11 @@ def _meld_tiles(m):
     return (t, t, t, t)
 
 
+def _seqs(melds):
+    """手牌分解中的顺子起点列表（不含副露由调用方保证）。"""
+    return [m[1] for m in melds if m[0] == CHI]
+
+
 def is_tanyao(melds, pair_tile):
     """断幺九：全部为 2-8 的数牌。"""
     for m in melds:
@@ -36,42 +53,64 @@ def is_tanyao(melds, pair_tile):
 
 
 def is_pinfu(melds, pair_tile, is_menzen, seat_wind, round_wind,
-             is_chiitoi_shape=False):
-    """平和：门前 + 全顺子 + 雀头非自风/场风/白/北。"""
+             is_chiitoi_shape=False, win_tile=None, win_meld=None):
+    """平和：门前 + 全顺子 + 雀头非三元/自风/场风 + 两面听。
+
+    雀头排除的是**三元牌**（白 31 / 发 32 / 中 33）；场风、自风由参数另判。
+    旧实现 bad 列表写 (HAKU, 30) —— 30 是北风，导致发/中雀头错误成平和。
+
+    win_tile 提供时检查两面听：从**13 张**手牌（去掉和了牌）里看，和了牌的
+    两个相邻数位是否都在——都在 = 两面；只在一侧 = 边张（1m/9m）或嵌张。
+    """
     if not is_menzen or is_chiitoi_shape:
         return False
     if any(m[0] != CHI for m in melds):
         return False
-    for bad in (HAKU, 30):
-        if pair_tile == bad:
-            return False
+    if pair_tile in (HAKU, HATSU, CHUN):
+        return False
     if seat_wind is not None and pair_tile == seat_wind:
         return False
     if round_wind is not None and pair_tile == round_wind:
         return False
+    if win_tile is not None:
+        if win_tile >= 27:
+            return False   # 字牌待必为单骑/双碰，不是两面
+        # 两面判定：从**13 张**手牌（14 张去掉和了牌）里看，和了牌的两个
+        # 相邻数位是否都在。都在 = 两面；只在一侧 = 边张（0/8 越界）
+        # 或嵌张（34556m 和 5m → 只剩 4m 一侧）。双碰/单骑雀头已在前面排掉。
+        c = [0] * 34
+        for m in melds:
+            for t in _meld_tiles(m):
+                c[t] += 1
+        c[pair_tile] += 2
+        c[win_tile] -= 1              # 去掉和了牌本身
+        if not (c[win_tile - 1] > 0 and c[win_tile + 1] > 0):
+            return False
     return True
 
 
-def is_iippekou(melds, is_menzen, pair_tile):
-    """二盃口：门前两副完全相同的顺子。"""
+def is_iippekou(melds, is_menzen, pair_tile=None):
+    """二盃口：门清 **2 副**完全相同的顺子（如 123m123m 456p 789s）。
+
+    3 副相同顺子同时满足「3 暗刻」但不计二盃口（同顺子不重复计），
+    由 is_sanankou 另行处理。
+    """
     if not is_menzen:
         return False
-    seqs = [m[1] for m in melds if m[0] == CHI]
+    seqs = _seqs(melds)
     if len(seqs) != 4:
         return False
-    return len(set(seqs)) == 3
+    return max(Counter(seqs).values()) == 2
 
 
 def is_ittou(melds, is_menzen):
-    """一盃口：门前三副相同顺子 + 一副不同顺子。"""
+    """一盃口：门清 **3 副**完全相同的顺子 + 一副不同顺子。"""
     if not is_menzen:
         return False
-    seqs = [m[1] for m in melds if m[0] == CHI]
+    seqs = _seqs(melds)
     if len(seqs) != 4:
         return False
-    from collections import Counter
-    c = Counter(seqs)
-    return max(c.values()) == 3
+    return max(Counter(seqs).values()) == 3
 
 
 def is_sanshoku(melds):
@@ -86,10 +125,23 @@ def is_sanshoku(melds):
     return any(len(v) == 3 for v in by_rank.values())
 
 
+def is_ittsu(melds):
+    """一气通贯：同门 1-9 顺子（123+456+789）。"""
+    by_suit = {}
+    for m in melds:
+        if m[0] != CHI:
+            continue
+        t = m[1]
+        by_suit.setdefault(t // 9, set()).add(t % 9)
+    return any(starts == {0, 3, 6} for starts in by_suit.values())
+
+
 def is_itttsu(melds):
-    """三色同刻：同牌位的三门刻子/杠。"""
+    """三色同刻：同牌位的三门**刻子/杠**（不含顺子）。"""
     by_rank = {}
     for m in melds:
+        if m[0] == CHI:
+            continue
         t = m[1]
         if is_honor(t):
             continue
@@ -177,19 +229,20 @@ def _junchan_shape(melds, pair_tile):
 
 
 def is_junchan(melds, pair_tile, meld_count):
-    """混全带幺九：每组都含幺九牌，且至少一组是副露。"""
-    return meld_count > 0 and _junchan_shape(melds, pair_tile)
+    """混全带幺九：每组（含雀头）都含幺九牌。门清/副露均可，2 翻。"""
+    return _junchan_shape(melds, pair_tile) and _pair_has_yao(pair_tile)
 
 
 def is_chunchan(melds, pair_tile, meld_count):
-    """纯全带幺九：每组都含幺九牌，门前，且雀头是中张。"""
+    """纯全带幺九：每组（含雀头）都含幺九**数牌**（无字），**门前**，3 翻。"""
     if meld_count:
         return False
-    return _junchan_shape(melds, pair_tile) and not is_terminal(pair_tile) \
-        and not is_honor(pair_tile)
+    return _junchan_shape(melds, pair_tile) and is_terminal(pair_tile)
 
 
-
+def _pair_has_yao(pair_tile):
+    """雀头是幺九牌（混全带幺九允许字牌雀头；旧实现误要求「中张」，方向写反）。"""
+    return is_terminal(pair_tile) or is_honor(pair_tile)
 
 
 def is_kokushi(counts, meld_count, menzen_only=False):
@@ -217,7 +270,7 @@ def is_kokushi(counts, meld_count, menzen_only=False):
 
 def is_daisangen(melds, pair_tile):
     """大三元：三元牌刻子/杠各 1 组。"""
-    dragons = (HAKU, 32, 33)
+    dragons = (HAKU, HATSU, CHUN)
     got = set()
     for m in melds:
         if m[0] != CHI and m[1] in dragons:

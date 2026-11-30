@@ -107,7 +107,12 @@ class Player:
         self.kuikae_forbidden = set()  # 吃/碰后当巡禁止打出的食替牌
 
     def is_menzen(self):
-        return len(self.melds) == 0
+        """门前：无明副露（暗杠**算**门前，RULES.md §12.4 立直限制）。
+
+        旧实现写 `len(self.melds) == 0`，而暗杠会 append 进 self.melds
+        （_do_kan），导致暗杠后失去门清资格、无法立直。
+        """
+        return all(k == "ankan" for k, _, _ in self.melds)
 
     def counts(self):
         c = [0] * NUM_TILES
@@ -553,6 +558,17 @@ class MahjongEnv:
         concealed = p.counts()
         if winning_tile is not None:
             concealed[winning_tile] += 1
+        # 自摸时 winning_tile=None：从 14 张暗牌里找出奇数（3/1 张）的那张——
+        # 它就是和了牌，用于平和两面听 + 符的边张/嵌张/单骑判定。
+        if winning_tile is not None:
+            wt = winning_tile
+        else:
+            wt = None
+            for t in range(NUM_TILES):
+                if concealed[t] % 2 == 1:
+                    wt = t
+                    break
+        self._scoring_win_tile = wt
 
         best = None
         # 标准型
@@ -560,8 +576,15 @@ class MahjongEnv:
             # 面子总数必须是 4 组（3 张 1 组 = 1 个元素）
             if len(melds) != 4:
                 continue
+            # 找该和了牌所属顺子，供 S.evaluate 的 win_meld 参数
+            wm = None
+            if wt is not None:
+                for m in melds:
+                    if m[0] == H.CHI and m[1] <= wt <= m[1] + 2:
+                        wm = (H.CHI, m[1])
+                        break
             cand = self._score_decomposition(
-                p_idx, melds, pair_tile, counts, meld_count, is_tsumo)
+                p_idx, melds, pair_tile, counts, meld_count, is_tsumo, wm)
             if cand is not None and cand.is_valid:
                 if best is None or (cand.han > best.han):
                     best = cand
@@ -579,7 +602,7 @@ class MahjongEnv:
         return best
 
     def _score_decomposition(self, p_idx, melds, pair_tile, counts,
-                             meld_count, is_tsumo):
+                             meld_count, is_tsumo, win_meld=None):
         p = self.players[p_idx]
         # 把明副露（chi/pon/minkan/addkan）标记为 concealed=False，暗杠与暗牌分解标记为 True
         open_pool = [(m[0], m[1]) for m in p.melds if m[0] != "ankan"]
@@ -600,27 +623,33 @@ class MahjongEnv:
             is_tsumo, p.riichi, p.ippatsu, p.double_riichi,
             p.seat_wind, self.round_wind, False,
             dora_c, aka_c, ura_c, is_dealer=p.is_dealer,
+            win_tile=getattr(self, "_scoring_win_tile", None),
+            win_meld=win_meld,
         )
 
     def _score_chiitoi(self, p_idx, counts, is_tsumo):
         p = self.players[p_idx]
+        dora_c = self._dora_count(p_idx, [], 0)
         aka_c = self._aka_count(p_idx)
-        self._last_dora_counts = (0, aka_c, 0)
+        ura_c = self._ura_dora_count(p_idx, [], 0)
+        self._last_dora_counts = (dora_c, aka_c, ura_c)
         return S.evaluate(
             [(H.CHI, 0)], 0, counts, 0, True, is_tsumo, p.riichi,
             p.ippatsu, p.double_riichi, p.seat_wind, self.round_wind, True,
-            0, aka_c, 0, is_dealer=p.is_dealer,
+            dora_c, aka_c, ura_c, is_dealer=p.is_dealer,
         )
 
     def _score_kokushi(self, p_idx, counts, meld_count, is_tsumo):
         p = self.players[p_idx]
         pair = H.kokushi_pair(counts)
+        dora_c = self._dora_count(p_idx, [], 0)
         aka_c = self._aka_count(p_idx)
-        self._last_dora_counts = (0, aka_c, 0)
+        ura_c = self._ura_dora_count(p_idx, [], 0)
+        self._last_dora_counts = (dora_c, aka_c, ura_c)
         return S.evaluate(
             [(H.CHI, 0)], pair if pair is not None else 0, counts, meld_count,
             True, is_tsumo, p.riichi, p.ippatsu, p.double_riichi,
-            p.seat_wind, self.round_wind, False, 0, aka_c, 0,
+            p.seat_wind, self.round_wind, False, dora_c, aka_c, ura_c,
             is_dealer=p.is_dealer,
         )
 
@@ -845,6 +874,9 @@ class MahjongEnv:
             # 立直宣告：牌由 act.tile 指定（宣告立直后立即打出该牌）。
             p.riichi = True
             p.genbutsu.update(p.river)
+            # 巡目 >= 4（RULES.md §12.4）：turn 记**摸牌次数**（从 0 起），
+            # 第一次摸牌时 turn=0，第 4 巡起立直 → turn >= 3。
+            # 同一时刻的 first discard（river 为空 + 本巡首张）→ 双立直。
             p.double_riichi = (self.turn >= 3 and len(p.river) == 0)
             p.riichi_turn = self.turn
             p.ippatsu = True

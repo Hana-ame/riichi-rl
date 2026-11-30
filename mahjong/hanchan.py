@@ -40,13 +40,15 @@ class HanchanState:
         self.finished = False
 
     def wind_of(self, player_idx):
-        """该座位在本场的场风 tile id。"""
-        base = EAST if self.round == "E" else SOUTH
-        offset = (player_idx - self.dealer) % 4
-        return base + offset
+        """该座位在本场的**场风** tile id（全场相同，不随座位偏移）。
+
+        旧实现写 `base + (player_idx - dealer) % 4`，在南场对非庄家会算出
+        28+3=31（白板），把字牌当风牌。场风只由本场（东/南）决定。
+        """
+        return EAST if self.round == "E" else SOUTH
 
     def seat_wind_of(self, player_idx):
-        """该座位的自风（相对庄家，跨场不变）。"""
+        """该座位的自风（相对庄家，跨场不变）：27=东, 28=南, 29=西, 30=北。"""
         return 27 + ((player_idx - self.dealer) % 4)
 
     def current_index(self):

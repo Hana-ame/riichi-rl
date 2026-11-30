@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from . import ruleset as RS
 from . import yaku as Y
+from . import hand as H
 from .tiles import NUM_TILES, is_honor, is_terminal
 from .hand import CHI, PONG, KAN
 
@@ -156,6 +157,7 @@ YAKU_HAN = {
     "对对和": 2,
     "三暗刻": 2,
     "三色同顺": 2,
+    "一气通贯": 2,
     "三色同刻": 2,
     "混全带幺九": 2,
     "纯全带幺九": 3,
@@ -167,6 +169,22 @@ YAKU_HAN = {
     "清一色": 6,
     "混一色": 3,
     "字一色": 13,
+}
+
+#: 副露时 -N 番的役（喰下，RULES.md §7.4）。门清原值见 YAKU_HAN。
+#: 对照 refengine 实测（2026-11-30）：
+#:   纯全带幺九 门清 Chantai han=3 → 副露 Chantai han=2，减 1
+#:   混一色 门清 3 → 副露 2，减 1
+#:   一气通贯 门清 Ittsu han=2 → 副露 Ittsu han=1，减 1
+#:   三色同顺/三色同刻/混全带幺九 门清 2 → 副露 1，减 1
+#: 清一色、二盃口本就要求门清，不在此表。
+YAKU_HAN_OPEN_REDUCED = {
+    "混全带幺九": 1,
+    "纯全带幺九": 1,
+    "混一色": 1,
+    "三色同顺": 1,
+    "一气通贯": 1,
+    "三色同刻": 1,
 }
 
 YAKUMAN_1 = 4     # 役满
@@ -237,6 +255,7 @@ def _detect_yakus(melds, pair_tile, counts, meld_count, is_menzen,
 
     if is_riichi:
         yakus.append("立直")
+    # 双立直不与立直叠加（不是 1+2=3 番；它是 2 番，取代立直）。
     if is_double_riichi:
         yakus.append("双立直")
     if is_ippatsu:
@@ -278,6 +297,8 @@ def _detect_yakus(melds, pair_tile, counts, meld_count, is_menzen,
             yakus.append("三暗刻")
         if Y.is_sanshoku(melds):
             yakus.append("三色同顺")
+        if Y.is_ittsu(melds):
+            yakus.append("一气通贯")
         if Y.is_itttsu(melds):
             yakus.append("三色同刻")
         if Y.is_junchan(melds, pair_tile, meld_count):
@@ -326,7 +347,7 @@ def evaluate(melds, pair_tile, counts, meld_count, is_menzen,
              is_tsumo, is_riichi, is_ippatsu, is_double_riichi,
              seat_wind, round_wind, is_chiitoi_shape,
              dora_count=0, aka_count=0, ura_dora_count=0,
-             is_dealer=False, tenpai=False):
+             is_dealer=False, tenpai=False, win_tile=None, win_meld=None):
     """算一副和了的分。
 
     参数
@@ -341,6 +362,8 @@ def evaluate(melds, pair_tile, counts, meld_count, is_menzen,
     seat_wind / round_wind: 自风、场风 tile id
     is_chiitoi_shape: 是否七对子型
     dora_count / aka_count / ura_dora_count: 宝牌/赤/里宝牌计数
+    win_tile: 和了牌 tile id（供符的两面听/边张/嵌张/单骑判定与平和两面检查）
+    win_meld: 和了牌所属面子 (kind, start)，供 compute_fu 2 符判定
 
     返回 ScoreResult。无役且非役满时 is_valid=False。
     """
@@ -353,14 +376,19 @@ def evaluate(melds, pair_tile, counts, meld_count, is_menzen,
                            yakuman, is_menzen)
 
     is_pinfu = (not is_chiitoi_shape
-                and Y.is_pinfu(melds, pair_tile, is_menzen, seat_wind, round_wind))
+                and Y.is_pinfu(melds, pair_tile, is_menzen, seat_wind, round_wind,
+                               win_tile=win_tile, win_meld=win_meld))
     yakus = _detect_yakus(melds, pair_tile, counts, meld_count, is_menzen,
                           is_tsumo, is_riichi, is_ippatsu, is_double_riichi,
                           seat_wind, round_wind, is_chiitoi_shape, tenpai)
 
     han = 0
+    is_open = not is_menzen
     for y in yakus:
         han += YAKU_HAN.get(y, 0)
+        # 喰下（RULES.md §7.4）：副露时该役 -1 或 -2 番。
+        if is_open and y in YAKU_HAN_OPEN_REDUCED:
+            han -= YAKU_HAN_OPEN_REDUCED[y]
     han += dora_count + aka_count + ura_dora_count
 
     if han == 0:
@@ -373,7 +401,8 @@ def evaluate(melds, pair_tile, counts, meld_count, is_menzen,
         fu = 25
     else:
         fu = compute_fu(melds, pair_tile, is_menzen, seat_wind, round_wind,
-                        is_pinfu=is_pinfu)
+                        is_pinfu=is_pinfu, is_tsumo=is_tsumo,
+                        win_tile=win_tile, win_meld=win_meld)
 
     # 符翻：符 20 的番必须 >= 2 翻才成立；符 25 的 >= 2 翻
     if fu == 20 and han < 2 and not is_riichi:
