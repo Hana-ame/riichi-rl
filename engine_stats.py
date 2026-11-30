@@ -168,6 +168,29 @@ def aggregate(rows, elapsed):
         1 for r in rows if r["conservation_ok"] is False)
     out["violations"]["delta"] = sum(1 for r in rows if r["delta_ok"] is False)
     out["violations"]["unfinished"] = out["results"]["unfinished"]
+    # --- 第 8 项：和牌/放铳率的双口径（座位·手 + 每小局）---
+    # 座位·手分母（验收口径）：每局 4 个座位 × 每局 = 4N 手
+    seat_wins = sum(1 for r in ok
+                    if r["result_type"] != "ryuukyoku"
+                    and r["winner"] is not None and r["winner"] >= 0)
+    seat_dealins = sum(1 for r in ok
+                       if r["result_type"] == "ron"
+                       and r["from_player"] is not None and r["from_player"] >= 0)
+    seat_hands = 4 * len(ok)
+    out["seat_hand_rates"] = {   # 验收口径：15-25% 和牌 / 9-20% 放铳
+        "seat_hands": seat_hands,
+        "seat_wins": seat_wins,
+        "seat_dealins": seat_dealins,
+        "win_rate_pct": round(100.0 * seat_wins / max(1, seat_hands), 1),
+        "deal_in_rate_pct": round(100.0 * seat_dealins / max(1, seat_hands), 1),
+    }
+    # 每小局分母：至少一家和牌的小局 / 总小局
+    win_rounds = sum(1 for r in ok if r["result_type"] != "ryuukyoku")
+    out["per_round_rates"] = {
+        "rounds": len(ok),
+        "rounds_with_win": win_rounds,
+        "any_win_rate_pct": round(100.0 * win_rounds / max(1, len(ok)), 1),
+    }
     out["tenpai"] = {
         "seats_reached": sum(1 for r in ok for x in r["tenpai_reach"] if x),
         "seat_deals": 4 * len(ok),
