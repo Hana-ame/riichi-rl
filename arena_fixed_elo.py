@@ -114,11 +114,12 @@ def main():
         gp = sum(results[(i, r)] for r in range(4))
         pcts = [results[(i, r)] / gp * 100 for r in range(4)]
         avg_pt = pt_sum[i] / gp
-        # 和牌/放铳率用座位·手口径（分母 4*gp），对齐 engine_stats 的业界惯例。
-        # 旧 agari/gp 把"每局自己和牌比率"当和牌率，会高估约 4 倍
-        # （和牌率业界口径 = 自己座位和牌次数 / (4*局数)，每局四家都可能和）。
-        seat_hands = 4 * gp
-        lines.append(f"| {rank} | {nm} | {typ} | **{ratings[i]:.1f}** | {gp} | {pcts[0]:.1f}% | {pcts[1]:.1f}% | {pcts[2]:.1f}% | {pcts[3]:.1f}% | {agari[i]/seat_hands*100:.1f}% | {deal_in[i]/seat_hands*100:.1f}% | {avg_pt:+.2f} |")
+        # 和牌/放铳率 = agari[i]/gp，已是「每座位每手」口径：
+        #   gp = 该模型自己上场的手数，agari[i] = 它自己和牌的手数。
+        # 不要再除以 4（那是重复计数）。它可能高于对称 4 席自对弈的和牌率
+        # （如 engine_stats 的 14.5%），原因是混合池对手强弱不对称、强模型
+        # 收割弱策略，不是分母高估 —— 报告里区分「混合池」vs「对称自对弈」即可。
+        lines.append(f"| {rank} | {nm} | {typ} | **{ratings[i]:.1f}** | {gp} | {pcts[0]:.1f}% | {pcts[1]:.1f}% | {pcts[2]:.1f}% | {pcts[3]:.1f}% | {agari[i]/gp*100:.1f}% | {deal_in[i]/gp*100:.1f}% | {avg_pt:+.2f} |")
     lines += ["", "> 判读：每人局数均衡；Elo 差 <50 分不宜当结论（K=24 收敛慢）。"]
     out = "\n".join(lines)
     with open(args.out, "w") as f:
