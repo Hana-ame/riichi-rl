@@ -337,6 +337,9 @@ def main():
     ap.add_argument("--per-tile-head", action="store_true",
                     help="使用逐牌切牌头（保留 34 牌空间分辨率）")
     ap.add_argument("--arch", default="cnn", choices=["cnn", "dual_stream"])
+    ap.add_argument("--obs-order", action="store_true",
+                    help="启用牌河顺序平面（obs2 order=True，29->53 平面）。"
+                         "去泄漏结论: 对手向听预测真实增益 0.178 MAE。")
     ap.add_argument("--d-model", type=int, default=128)
     ap.add_argument("--n-layers", type=int, default=3)
     ap.add_argument("--n-heads", type=int, default=4)
@@ -385,7 +388,10 @@ def main():
     per_tile_head = args.per_tile_head
     channels = args.channels
     blocks = args.blocks
-    obs_order = False
+    # obs_order: 牌河顺序平面（obs2 order=True，29->53 平面）。
+    # 旧实现只能从 ckpt 继承或 in_planes>N_PLANES 推断，无命令行开关，
+    # 导致新训练默认 order=False、牌河顺序从未真正接入主策略（第 1 项缺口）。
+    obs_order = bool(getattr(args, "obs_order", False))
     arch = args.arch
     d_model = args.d_model
     n_layers = args.n_layers
@@ -407,6 +413,11 @@ def main():
         obs_order = bool(ck.get("obs_order", in_planes > O2.N_PLANES))
 
     if arch == "dual_stream":
+        # 先按 obs_order 建 encoder，再用它的实际平面数建模型。
+        # 旧 bug: in_planes 硬编码 O2.N_PLANES(29)，而 order=True 时 encoder 出
+        # 53 平面，导致 forward 维度不匹配（868 vs 52）。
+        _enc_tmp = O2.ObsEncoder(order=obs_order)
+        in_planes = _enc_tmp.n_planes
         model = DualStreamMahjongNet(
             d_model=d_model, n_layers=n_layers, n_heads=n_heads,
             n_actions=N_ACTIONS, touch_dim=TOUCH.TOUCH_DIM,
