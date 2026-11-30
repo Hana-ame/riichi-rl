@@ -71,14 +71,18 @@ class TestEventStream(unittest.TestCase):
 class TestDualStreamNetTorch(unittest.TestCase):
     def test_forward_and_aux_shapes_and_no_nan(self):
         import torch
-        from mahjong.dual_net import DualStreamMahjongNet
+        from mahjong.dual_net import DualStreamMahjongNet, PLANE_SIZE
+        from mahjong.obs2 import SCALAR_DIM
 
         net = DualStreamMahjongNet(
             d_model=128, n_layers=3, n_heads=4,
             n_actions=47, touch_dim=8, extra_scalar=12,
         )
         net.eval()
-        obs = torch.randn(4, 22 * 34 + 26 + 12)
+        # obs 长度 = 平面 (n_planes*34) + obs2 标量 (SCALAR_DIM=32) + 场况 (extra=12)
+        # = 29*34 + 32 + 12 = 1030。旧测试硬编码 22*34+26+12=786，是 obs2_v1
+        # (22 平面/26 标量) 旧维度残留 —— obs2 现为 29 平面/32 标量 (P2 维度断裂)。
+        obs = torch.randn(4, net.n_planes * PLANE_SIZE + SCALAR_DIM + 12)
         touch = torch.randn(4, 8)
         events = torch.zeros(4, 48, 4, dtype=torch.long)
         events[:, 0] = torch.tensor([1, 34, 0, 1])
