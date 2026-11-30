@@ -314,7 +314,9 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
     trackers = [AUX.AuxTaskTracker(i) for i in range(4)]
     tot_delta = [0.0] * 4
     tot_aux_bonus = [0.0] * 4
-    any_aux_done = [False] * 4
+    # aux_done 必须是 {task_name: bool} dict（主循环 :551 遍历 .items() 统计完成率），
+    # 跨手累加 = 任一手完成即 True。
+    aux_done_acc = [{name: False for name in AUX.TASKS} for _ in range(4)]
     tot_dealin = [False] * 4
     hand_wins = [0] * 4
     final_scores = [0.0] * 4
@@ -348,7 +350,8 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
                 tot_dealin[pos] = True
         for tr in trackers:
             done, bonus = tr.finish(env, r)
-            any_aux_done[pos] = any_aux_done[pos] or done
+            for name, ok in done.items():
+                aux_done_acc[pos][name] = aux_done_acc[pos][name] or bool(ok)
             tot_aux_bonus[pos] += bonus
         final_scores = list(r.scores) if getattr(r, "scores", None) is not None \
             else [env.players[i].points for i in range(4)]
@@ -365,7 +368,7 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
     if max(hand_wins) > 0:
         winner = hand_wins.index(max(hand_wins))
     deal_in = tot_dealin
-    return delta, winner, tot_aux_bonus, any_aux_done, deal_in, tenhou, scores
+    return delta, winner, tot_aux_bonus, aux_done_acc, deal_in, tenhou, scores
 
 
 def elo_update(ratings, sel, deltas, K=24.0):
