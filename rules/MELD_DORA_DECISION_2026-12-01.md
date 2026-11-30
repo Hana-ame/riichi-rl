@@ -99,3 +99,29 @@ riichi_ev 继承此行为。这是**经过实测验证的设计选择**（随机
   新引擎实测副露调用。
 - 取舍不变：即便重训，历史 A/B 显示副露负收益（和牌率降 6×），主策略仍不启用。
   重训 call 头的优先级低（无正收益预期）。
+
+## 7. Dora 消融副露全 0 的根因（设计，非 bug）
+
+审阅复核：Dora 消融 4 配置副露全 0/0/0，需「副露动作分布」。
+
+根因：`DoraValueAgent` 继承 `version_benchmark.AutoAgent`，而
+`AutoAgent.act` **完全不处理副露动作**（实测源码无 ACT_CHI/PON/KAN/MINKAN，
+无 RESPONSE 阶段分支）——它只走弃牌/和牌/立直路径。
+
+对比：`CallAgent`（call_strategy.py）才处理副露（含 ACT_CHI/PON/KAN 分支，
+实测 190 次调用）。
+
+**含义**：
+- Dora 消融测的是「win_prob/Dora 价值对**弃牌/立直**决策的影响」，
+  副露全 0 是因为 agent 根本不产副露动作（设计），非 bug。
+- 要测「带副露调用的对局」需用 `CallAgent`/`HybridCallAgent`，
+  那是另一条接入线（已有 190 次调用 A/B，见 §5）。
+
+## 8. 副露动作分布（CallAgent 190 次按类型）
+
+`repro_meld_calls.py` 用 `CallAgent` 采副露动作分布，但遇**版本断裂**
+（call 权重 in_dim=794 vs 当前 encode 1018，见 §6），当前引擎下无法加载。
+历史 `CALL_STRATEGY_2026-11-05.json` 只记了总数 190，未按类型拆分。
+
+**结论**：副露动作的按类型分布（吃/碰/杠各多少）在当前引擎下**无法直接产出**
+（权重版本断裂），需用新引擎重训 call 头。这是 P2 obs2 维度断裂的又一处。
