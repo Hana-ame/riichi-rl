@@ -1,61 +1,61 @@
 {
  "label": "riichi_ev",
- "deals": 200,
- "total_hands": 4243,
- "hands_per_deal": 21.215,
- "seat_deals": 800,
- "seat_wins": 2571,
- "seat_win_rate": 15.148479849163328,
+ "deals": 400,
+ "total_hands": 8510,
+ "hands_per_deal": 21.275,
+ "seat_deals": 1600,
+ "seat_wins": 5408,
+ "seat_win_rate": 15.887191539365453,
  "seat_win_ci": [
-  14.616978798635127,
-  15.69575456240189
+  15.502700354687166,
+  16.279381488861297
  ],
- "seat_dealins": 2023,
- "seat_deal_in_rate": 11.919632335611595,
+ "seat_dealins": 3915,
+ "seat_deal_in_rate": 11.50117508813161,
  "seat_deal_in_ci": [
-  11.440744634137197,
-  12.415755063645092
+  11.166587592138312,
+  11.844451209076178
  ],
  "win_pass": true,
  "deal_in_pass": true,
- "hand_denom": 16972,
- "hand_wins": 2571,
- "hand_win_rate": 60.59391939665331,
+ "hand_denom": 34040,
+ "hand_wins": 5408,
+ "hand_win_rate": 63.54876615746181,
  "hand_win_ci": [
-  59.11463731238156,
-  62.05403542549497
+  62.520276507814316,
+  64.56502890825074
  ],
- "hand_dealins": 2023,
- "hand_deal_in_rate": 47.67852934244638,
+ "hand_dealins": 3915,
+ "hand_deal_in_rate": 46.00470035252644,
  "hand_deal_in_ci": [
-  46.178439312866736,
-  49.18281927516254
+  44.94780289481124,
+  47.06520331380793
  ],
  "hand_win_pass": false,
  "hand_deal_in_pass": false,
- "ryuukyoku": 1672,
- "ryuukyoku_hand_rate": 39.40608060334669,
- "tenpai_at_end": 36.79000707046901,
+ "ryuukyoku": 3102,
+ "ryuukyoku_hand_rate": 36.45123384253819,
+ "tenpai_at_end": 35.34665099882491,
  "per_seat_wins": [
-  580,
-  691,
-  657,
-  643
+  1360,
+  1364,
+  1390,
+  1294
  ],
  "per_seat_dealins": [
-  493,
-  482,
-  482,
-  566
+  1015,
+  989,
+  955,
+  956
  ],
  "action_counts": {
-  "discard": 236852,
-  "riichi": 4286,
+  "discard": 468884,
+  "riichi": 8438,
   "chi": 0,
   "pon": 0,
   "kan": 0,
-  "tsumo": 548,
-  "ron": 2028,
-  "pass": 721386
+  "tsumo": 1493,
+  "ron": 3960,
+  "pass": 1428006
  }
 }
