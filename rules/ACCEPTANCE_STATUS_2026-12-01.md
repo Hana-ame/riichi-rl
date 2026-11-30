@@ -77,3 +77,45 @@
 
 **达标 7 项**（③⑤⑦⑧⑨⑩⑪）、**在途 3 项**（①②④，均依赖新基座训练或 danger H2H）。
 唯一真正的能力缺口是 **④ 切牌超基座**，其解锁依赖 ① 新基座训练（~12h）。
+---
+
+## 附录：对手池与对战对象构成（回应审阅复核）
+
+### ⑦ 内部 Elo 对手池构成（混合池，非单一弱池）
+
+**选员机制**：`arena_elo.py:482 reselect()` —— 每轮保留 Elo 前一半 + 随机 3 个
+替换（`--reselect-every 50 --random-fill 3`）。
+
+**最后一次选员实测**（半庄 400 场，1524s）：
+> 保留 Elo 前 10 名 + 随机 3 个替换 → greedy_tenpai, damaten, riichi_needed,
+> riichi_ev, dest_prob_v3, pon_only, pure_shanten, teacher47_v3, eff_wuke_d2,
+> tenhou_bc, eff_wuke_d2_dora, teacher47_dagger_v2, teacher47_eff_wuke_d2
+
+**参赛者全名单（18-20 个，多版本）**：
+- **ML（hanchan_47）5 个**：eff_wuke_d2 / teacher47_eff_wuke_d2 / teacher47_dagger_v2 /
+  teacher47_100h_v2（PPO） / teacher47_100h_v2（BC） / teacher47_v3 / tenhou_bc
+- **规则/启发式 12+ 个**：dest_prob_v3 / riichi_ev / riichi_needed / damaten /
+  greedy_tenpai / pure_shanten / call_first / yaochu_first / pon_only / kan_only /
+  chi_only / random
+- **Dora 变体**：eff_wuke_d2_dora（宝牌保留加权）
+
+→ **非单一弱池**：既有规则基线（dest_prob_v3 强）又有多个自研 ML 版本，
+覆盖「表现较好一半 + 随机替换」混合池要求。
+
+### ⑨ 外部对战对象（60 场）
+
+| 外部模型 | 来源 | 权重规模 |
+|---|---|---|
+| **Suphx** | 微软第三方开源复现（`external/Mahjong-AI`） | 191M |
+| **RiichiPPO** | `external/riichippo`（Apache-2.0） | 28M |
+| **MahjongLM100** | `external/mahjonglm100` | 189M safetensors |
+| Mortal | — | **闭源无公开权重，无法本地跑** |
+
+**读数**：半庄 suphx 1737.9 > **自研 1477.3** > riichippo 1457.3 > greedy 1327.6；
+东风 suphx 1598.5 > **自研 1567.3** > riichippo 1528.4。
+证据：`d2a70ad`、[EXT_ELO_FIXED_60g.md](EXT_ELO_FIXED_60g.md)
+
+### ⑩ 顺位：东风+半庄双模式均已纳入
+
+东风 400 场与半庄 400 场的报表均含：**1位%/2位%/3位%/4位%** 顺位分布 +
+场均净点 + 天凤 pt。证据：同 ⑦ 的两份 Elo md 表格列。
