@@ -319,6 +319,7 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
     aux_done_acc = [{name: False for name in AUX.TASKS} for _ in range(4)]
     tot_dealin = [False] * 4
     hand_wins = [0] * 4
+    hand_dealins = [0] * 4        # 每手放铳计数（放铳率分母 = 总手数）
     final_scores = [0.0] * 4
     sessions = 0
     while sessions < 50:              # 防御上限：一场最多 50 手（理论 8/4 手）
@@ -348,6 +349,7 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
         for pos in range(4):
             if r.result_type == "ron" and r.from_player == pos:
                 tot_dealin[pos] = True
+                hand_dealins[pos] += 1
         for tr in trackers:
             done, bonus = tr.finish(env, r)
             for name, ok in done.items():
@@ -364,11 +366,14 @@ def play_one(agents, seed, env_cls=HanchanState, east_only=False):
     delta = tot_delta
     scores = [int(s) for s in final_scores]
     tenhou = tenhou_pt(scores)
+    # 返回**每手计数**：和牌/放铳率口径 = 每座位每手（分母 = 该模型总手数）。
+    # 旧单手版返回 winner(座位)/dealin(bool)，改整场后语义会变成"每场"而失真。
     winner = -1
     if max(hand_wins) > 0:
         winner = hand_wins.index(max(hand_wins))
-    deal_in = tot_dealin
-    return delta, winner, tot_aux_bonus, aux_done_acc, deal_in, tenhou, scores
+    deal_in = hand_dealins
+    return delta, winner, tot_aux_bonus, aux_done_acc, deal_in, tenhou, scores, \
+        hand_wins, sessions
 
 
 def elo_update(ratings, sel, deltas, K=24.0):
@@ -491,6 +496,7 @@ def main():
     aux_sum = {i: 0.0 for i in range(len(agents))}
     aux_count = {i: {name: 0 for name in AUX.TASKS} for i in range(len(agents))}
     deal_in_cnt = {i: 0 for i in range(len(agents))}
+    seat_hands = {i: 0 for i in range(len(agents))}   # 每座位总手数(和牌/放铳分母)
     active = list(range(len(agents)))
     selection_note = ""
     t0 = time.time()
@@ -536,7 +542,8 @@ def main():
                        east_only=(args.mode == "east"))
         if out is None:
             continue
-        delta, winner, aux_bonus, aux_done, dealin, tenhou, scores = out
+        delta, winner, aux_bonus, aux_done, dealin, tenhou, scores, \
+            hand_wins, n_hands = out
         # 排名/Elo 用哪个口径：
         #   --tenhou：天凤最终 pt = 顺位pt(30/10/-10/-30) + (最终点数-25000)/1000
         #   默认：原始点数 + 额外任务奖励（旧行为）
@@ -548,16 +555,15 @@ def main():
         elo_update(ratings, sel, ranked)
         for pos, i in enumerate(sel):
             games_played[i] += 1
+            seat_hands[i] += n_hands        # 该座位本场打了 n_hands 手
             pt_sum[i] += delta[pos]
             tenhou_sum[i] += tenhou[pos]
             aux_sum[i] += aux_bonus[pos]
             for name, ok in aux_done[pos].items():
                 if ok:
                     aux_count[i][name] += 1
-            if winner == pos:
-                wins[i] += 1
-            if dealin[pos]:
-                deal_in_cnt[i] += 1
+            wins[i] += hand_wins[pos]        # 每手和牌计数
+            deal_in_cnt[i] += dealin[pos]    # 每手放铳计数
         if (g + 1) % 25 == 0:
             print(f"[arena] {g+1}/{args.games} games "
                   f"({time.time()-t0:.0f}s)", flush=True)
@@ -569,13 +575,15 @@ def main():
             "kind": agents[i].kind,
             "elo": round(ratings[i], 1),
             "games": games_played[i],
-            "win_rate": round(wins[i] / max(1, games_played[i]) * 100, 1),
+            # 和牌率/放铳率 = 每座位每手口径（分母 = 该座位总手数 seat_hands）。
+            # 整场版 play_one 每场打多手，用 games(场数) 做分母会失真。
+            "win_rate": round(wins[i] / max(1, seat_hands[i]) * 100, 1),
             "avg_pt": round(pt_sum[i] / max(1, games_played[i]), 1),
             "avg_tenhou": round(tenhou_sum[i] / max(1, games_played[i]), 1),
             "total_tenhou": round(tenhou_sum[i], 1),
             "avg_bonus": round(aux_sum[i] / max(1, games_played[i]), 1),
             "deal_in_rate": round(deal_in_cnt[i]
-                                  / max(1, games_played[i]) * 100, 1),
+                                  / max(1, seat_hands[i]) * 100, 1),
             "aux_tasks": dict(aux_count[i]),
         })
     rows.sort(key=lambda r: -r["elo"])
