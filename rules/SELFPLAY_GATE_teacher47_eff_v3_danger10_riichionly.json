@@ -1,43 +1,61 @@
 {
  "label": "teacher47_eff_v3_danger10_riichionly",
- "deals": 240,
- "seat_deals": 960,
- "seat_wins": 137,
- "seat_win_rate": 14.270833333333334,
+ "deals": 120,
+ "total_hands": 2618,
+ "hands_per_deal": 21.816666666666666,
+ "seat_deals": 480,
+ "seat_wins": 2046,
+ "seat_win_rate": 19.537815126050422,
  "seat_win_ci": [
-  12.200433288206014,
-  16.626046083508175
+  18.789635017225066,
+  20.308336834506644
  ],
- "seat_dealins": 117,
- "seat_deal_in_rate": 12.1875,
+ "seat_dealins": 1466,
+ "seat_deal_in_rate": 13.999236058059587,
  "seat_deal_in_ci": [
-  10.267391940476331,
-  14.409027919384458
+  13.34785275412931,
+  14.677023070644527
  ],
- "win_pass": false,
+ "win_pass": true,
  "deal_in_pass": true,
- "ryuukyoku": 103,
- "tenpai_at_end": 51.354166666666664,
+ "hand_denom": 10472,
+ "hand_wins": 2046,
+ "hand_win_rate": 78.15126050420169,
+ "hand_win_ci": [
+  76.52773858307422,
+  79.69228630324994
+ ],
+ "hand_dealins": 1466,
+ "hand_deal_in_rate": 55.99694423223835,
+ "hand_deal_in_ci": [
+  54.0880371421197,
+  57.88827752158845
+ ],
+ "hand_win_pass": false,
+ "hand_deal_in_pass": false,
+ "ryuukyoku": 572,
+ "ryuukyoku_hand_rate": 21.84873949579832,
+ "tenpai_at_end": 42.59931245225363,
  "per_seat_wins": [
-  38,
-  30,
-  29,
-  40
+  510,
+  486,
+  531,
+  519
  ],
  "per_seat_dealins": [
-  33,
-  29,
-  26,
-  29
+  380,
+  349,
+  416,
+  321
  ],
  "action_counts": {
-  "discard": 13713,
-  "riichi": 493,
+  "discard": 128555,
+  "riichi": 3652,
   "chi": 0,
   "pon": 0,
   "kan": 0,
-  "tsumo": 20,
-  "ron": 118,
-  "pass": 42500
+  "tsumo": 580,
+  "ron": 1490,
+  "pass": 395131
  }
 }
