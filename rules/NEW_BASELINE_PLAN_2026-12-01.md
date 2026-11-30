@@ -23,12 +23,13 @@ ckpt 保存 `obs_order=True, in_planes=53`，单 iter **73s**。
 |---|---|---|
 | hanchans/iter | 8 | — |
 | iters | 400 | 单 iter ~146s（8 手）→ **~16h** |
-| iters（精简） | 150 | **~6h**（先出 v1 读数） |
+| iters（精简） | 150 | 实测 **278s/iter → ~11.6h**（dual_stream+53 平面比估算慢一倍） |
 | PPO epochs | 2 | — |
 | KL | 0.0（先看纯策略） | — |
 
-**建议先跑 150 iter 精简版**（~6h）出第一版读数，验证 order/danger 是否带来
-增益，再决定是否上 400 iter。
+**已启动**（2026-12-01 03:45）：150 iter 精简版，PID 3173265，日志
+`/tmp/train_dual_order.log`，产物 `checkpoints/dual_order_base_v1.pt`。
+iter0 读数：win=0.00%（初版随机策略，需观察后续 iter 是否回升）。
 
 ## 3. 验收标准
 
