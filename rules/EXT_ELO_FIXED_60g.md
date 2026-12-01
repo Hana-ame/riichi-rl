@@ -22,3 +22,25 @@
 | riichippo | 外部 | 60 | 377 | **1528.4** | -821.7 | 10.3% | 10.1% |
 | greedy_tenpai | 自研 | 60 | 377 | **1305.7** | -10136.7 | 10.1% | 18.0% |
 
+
+## 一位率（top1/60 场，从 EXT_ELO_FIXED_60g.json per_spec.top1 提取）
+
+### 半庄（60 场）
+
+| 参赛者 | 一位次数 | 一位率 |
+|---|---:|---:|
+| suphx | 31/60 | **51.7%** |
+| teacher47_eff_wuke_d2 | 15/60 | 25.0% |
+| riichippo | 9/60 | 15.0% |
+| greedy_tenpai | 5/60 | 8.3% |
+
+### 东风（60 场）
+
+| 参赛者 | 一位次数 | 一位率 |
+|---|---:|---:|
+| suphx | 25/60 | **41.7%** |
+| teacher47_eff_wuke_d2 | 19/60 | 31.7% |
+| riichippo | 10/60 | 16.7% |
+| greedy_tenpai | 6/60 | 10.0% |
+
+一位率与 Elo 排序一致（suphx 最高 → teacher47_eff_wuke_d2 → riichippo → greedy）。
