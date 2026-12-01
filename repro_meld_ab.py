@@ -86,10 +86,10 @@ def run(label, agents, games, seed):
         hands += nhands
         top1 += 1
         for a in agents:
-            calls.update(a.calls)
-            examples.extend(a.meld_examples)
-            a.calls.clear()
-            a.meld_examples.clear()
+            calls.update(getattr(a, "calls", {}))
+            examples.extend(getattr(a, "meld_examples", []))
+            if hasattr(a, "calls"): a.calls.clear()
+            if hasattr(a, "meld_examples"): a.meld_examples.clear()
     h = max(1, hands)
     return (f"| {label} | {games} | {hands} | "
             f"{wins/h*100:.1f}% | {dealins/h*100:.1f}% | "
