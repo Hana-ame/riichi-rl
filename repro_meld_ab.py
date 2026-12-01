@@ -129,6 +129,7 @@ def main():
              for _ in range(4)]
     wins = dealins = hands = top1 = 0
     ex = []
+    calls = collections.Counter()
     for _g in range(games):
         out = play_one(ags_b, seed=rng.randint(0, 10 ** 9), east_only=True)
         if out is None:
