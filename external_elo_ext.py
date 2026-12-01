@@ -69,6 +69,7 @@ class SessionStats:
         self.dealins = {}
         self.pts = {}
         self.top1 = {}
+        self.placements = {}   # [1位,2位,3位,4位] 次数（回应审阅⑨a 顺位分布）
 
     def track(self, spec: str):
         if spec not in self.hands:
@@ -78,6 +79,7 @@ class SessionStats:
             self.dealins[spec] = 0
             self.pts[spec] = 0.0
             self.top1[spec] = 0
+            self.placements[spec] = [0, 0, 0, 0]
 
     def record_session(self, names, placement, net_pts, hand_wins, hand_dealins, total_hands):
         for i, n in enumerate(names):
@@ -90,6 +92,8 @@ class SessionStats:
         if placement:
             self.track(placement[0])
             self.top1[placement[0]] += 1
+            for rank, n in enumerate(placement):        # 全 1-4 位顺位分布
+                self.placements[n][rank] += 1
 
 
 def run_half_game(names, agent_pool, seed, east_only=False):
@@ -214,6 +218,7 @@ def run_config(mode: str, roster: list[str], sessions: int, seed: int,
             "wins": stats.wins[n],
             "dealins": stats.dealins[n],
             "top1": stats.top1[n],
+            "placements": list(stats.placements.get(n, [0, 0, 0, 0])),
         }
 
     return {
