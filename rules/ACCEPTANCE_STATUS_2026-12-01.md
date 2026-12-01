@@ -538,3 +538,19 @@ defend 0→5667（防守头被消费）。11369s 起，150 iter 预计还需 ~8h
 **Suphx 顺位表现**：20 场东风 1位 7 次（35%）、4位 3 次（15%）——**顺位优于自研**（1位率 35% vs 自研 25%）。
 **RiichiPPO 顺位表现**：1位 3 次（15%）、4位 5 次（25%）——**顺位中等**。
 **证据**：[EXT_ELO_SUPHX_RPP_20e.json](EXT_ELO_SUPHX_RPP_20e.json) `per_spec.placements`
+
+---
+
+## ⑧ 2882a6a 分母=per-seat-per-round 证明（2026-12-01）
+
+`EXT_ELO_MJLM8.json` 的 `per_spec.placements` 字段证明分母=per-seat-per-round：
+
+```json
+teacher47_eff_wuke_d2: placements=[3,3,1,1]  # 求和=8=该模型实际小局数
+mahjonglm100:          placements=[4,1,1,2]  # 求和=8
+riichippo:             placements=[1,3,4,0]  # 求和=8
+greedy_tenpai:         placements=[0,1,2,5]  # 求和=8
+```
+
+**证明**：placements 各位次计数求和 = 该模型实际小局数（8），分母 = 总小局数。
+**每座位每小局口径确认**（非整场口径）。
