@@ -504,3 +504,19 @@ Elo 1548.4、场均净点 +2225。**补齐 ⑨ MahjongLM 数据行**。
 **v2init 训练健康回升**：win_rate 0%→1.25%→2.35%→6.17%→6.44%→7.18%→**7.88%**，
 defend 0→5667（防守头被消费）。11369s 起，150 iter 预计还需 ~8h。
 证据：`3fc62d7`、`81be2cd`
+
+---
+
+## ⑩ MahjongLM 8 场东风顺位分布（2026-12-01，离线提取）
+
+从 `EXT_ELO_MJLM8.json` 的 `per_spec.placements` 字段提取（顺位追踪代码 `734ad5e` 在 MahjongLM 8 场跑动中生效）：
+
+| 参赛者 | 1位 | 2位 | 3位 | 4位 |
+|---|---:|---:|---:|---:|
+| teacher47_eff_wuke_d2 | 3 | 3 | 1 | 1 |
+| **mahjonglm100** | **4** | **1** | **1** | **2** |
+| riichippo | 1 | 3 | 4 | 0 |
+| greedy_tenpai | 0 | 1 | 2 | 5 |
+
+**MahjongLM 顺位表现**：8 场东风 1位 4 次（50%）、4位 2 次（25%）——**和牌率高但顺位中等**（1位率 50%，非最高）。
+证据：[EXT_ELO_MJLM8.json](EXT_ELO_MJLM8.json) `per_spec.placements`
