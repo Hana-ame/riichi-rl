@@ -1,0 +1,89 @@
+{
+  "east": {
+    "mode": "east",
+    "sessions": 8,
+    "avg_hands_per_session": 6.0,
+    "elo": {
+      "teacher47_eff_wuke_d2": 1550.8,
+      "mahjonglm100": 1548.4,
+      "riichippo": 1524.6,
+      "greedy_tenpai": 1376.2
+    },
+    "avg_pts_per_session": {
+      "teacher47_eff_wuke_d2": 7087.5,
+      "mahjonglm100": 2225.0,
+      "riichippo": -275.0,
+      "greedy_tenpai": -9412.5
+    },
+    "per_spec": {
+      "teacher47_eff_wuke_d2": {
+        "elo": 1550.8,
+        "sessions_played": 8,
+        "hands_played": 48,
+        "avg_pts_per_session": 7087.5,
+        "win_rate_per_hand": 0.2083,
+        "dealin_rate_per_hand": 0.0417,
+        "wins": 10,
+        "dealins": 2,
+        "top1": 3,
+        "placements": [
+          3,
+          3,
+          1,
+          1
+        ]
+      },
+      "mahjonglm100": {
+        "elo": 1548.4,
+        "sessions_played": 8,
+        "hands_played": 48,
+        "avg_pts_per_session": 2225.0,
+        "win_rate_per_hand": 0.3125,
+        "dealin_rate_per_hand": 0.1042,
+        "wins": 15,
+        "dealins": 5,
+        "top1": 4,
+        "placements": [
+          4,
+          1,
+          1,
+          2
+        ]
+      },
+      "riichippo": {
+        "elo": 1524.6,
+        "sessions_played": 8,
+        "hands_played": 48,
+        "avg_pts_per_session": -275.0,
+        "win_rate_per_hand": 0.1458,
+        "dealin_rate_per_hand": 0.125,
+        "wins": 7,
+        "dealins": 6,
+        "top1": 1,
+        "placements": [
+          1,
+          3,
+          4,
+          0
+        ]
+      },
+      "greedy_tenpai": {
+        "elo": 1376.2,
+        "sessions_played": 8,
+        "hands_played": 48,
+        "avg_pts_per_session": -9412.5,
+        "win_rate_per_hand": 0.0625,
+        "dealin_rate_per_hand": 0.2917,
+        "wins": 3,
+        "dealins": 14,
+        "top1": 0,
+        "placements": [
+          0,
+          1,
+          2,
+          5
+        ]
+      }
+    }
+  }
+}
