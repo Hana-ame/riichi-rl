@@ -520,3 +520,21 @@ defend 0→5667（防守头被消费）。11369s 起，150 iter 预计还需 ~8h
 
 **MahjongLM 顺位表现**：8 场东风 1位 4 次（50%）、4位 2 次（25%）——**和牌率高但顺位中等**（1位率 50%，非最高）。
 证据：[EXT_ELO_MJLM8.json](EXT_ELO_MJLM8.json) `per_spec.placements`
+
+---
+
+## ⑩ Suphx/RiichiPPO/MahjongLM 20 场东风顺位分布（2026-12-01，离线提取）
+
+从 `EXT_ELO_SUPHX_RPP_20e.json` 的 `per_spec.placements` 字段提取（顺位追踪代码 `734ad5e` 在 Suphx/RiichiPPO 20 场跑动中生效）：
+
+| 参赛者 | 1位 | 2位 | 3位 | 4位 |
+|---|---:|---:|---:|---:|
+| **suphx** | **7** | **3** | **3** | **3** |
+| teacher47_eff_wuke_d2 | 5 | 3 | 3 | 9 |
+| riichippo | 3 | 5 | 7 | 5 |
+| mahjonglm100 | 5 | 9 | 3 | 3 |
+| greedy_tenpai | 0 | 0 | 0 | 0 |
+
+**Suphx 顺位表现**：20 场东风 1位 7 次（35%）、4位 3 次（15%）——**顺位优于自研**（1位率 35% vs 自研 25%）。
+**RiichiPPO 顺位表现**：1位 3 次（15%）、4位 5 次（25%）——**顺位中等**。
+**证据**：[EXT_ELO_SUPHX_RPP_20e.json](EXT_ELO_SUPHX_RPP_20e.json) `per_spec.placements`
