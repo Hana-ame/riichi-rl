@@ -50,7 +50,7 @@ def main():
         ("A:基线(无和牌评估)", base),
         ("B:+win_prob(lam=0.5)", WinProbHanchanAgent("B", CKPT, win_lam=0.5)),
     ):
-        print(run(label, agent, games, 20261201), flush=True)
+        print(run(label, [agent]*4, games, 20261201), flush=True)
     return 0
 
 
