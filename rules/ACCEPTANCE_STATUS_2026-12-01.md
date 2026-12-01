@@ -399,3 +399,20 @@ PID 3552930，日志 `/tmp/train_dual_order_v2init.log`。
 **MahjongLM100 实测**：8 场东风自行决策全部动作（无规则兜底），和牌率 31.2%、
 放铳率 10.4%、Elo 1548.4、场均净点 +2225。**补齐 ⑨ MahjongLM 数据行**。
 证据：[EXT_ELO_MJLM8.md](EXT_ELO_MJLM8.md)、`EXT_ELO_MJLM8.json`
+
+---
+
+## ① 训练进度更新（2026-12-01 09:47，v2init warmup 后）
+
+| iter | win_rate | kl | giveup | defend | 累计耗时 |
+|---|---|---|---|---|---|
+| 0[warmup] | 0.00% | 0 | 0 | 0 | 167s |
+| 10 | 1.25% | 0.0001 | 290 | 0 | 5987s |
+| 20 | **2.35%** | 0.0119 | 961 | 0 | 10990s |
+
+- v2init（加 `--init teacher47_eff_wuke_d2`）**win_rate 持续回升**：0→1.25%→2.35%
+- kl_coef 从 0 升到 0.0119（PPO 正常约束）
+- 11369s（3.2h）已用，150 iter 预计还需 ~8h
+- **旧 v1（漏 --init）已 kill**：其 win 0.94% 是随机冷启动，不可用
+
+**①④ 解锁条件**：v2init 训练收敛（~150 iter）后跑同口径内部 Elo 复测。
